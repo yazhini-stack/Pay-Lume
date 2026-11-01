@@ -12,9 +12,7 @@ export function VoiceSettingsPopover() {
 
   const {
     speechRate,
-    autoReadEnabled,
-    setSpeechRate,
-    setAutoReadEnabled
+    setSpeechRate
   } = useSpeechStore();
 
   const { isTtsSupported } = useTextToSpeech();
@@ -46,9 +44,7 @@ export function VoiceSettingsPopover() {
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors",
-          autoReadEnabled
-            ? "bg-emerald-900/60 border-emerald-400/50 text-emerald-200 shadow-sm"
-            : "bg-emerald-950/60 border-emerald-500/25 text-emerald-300 hover:bg-emerald-900/60 hover:border-emerald-400/40"
+          "bg-emerald-950/60 border-emerald-500/25 text-emerald-300 hover:bg-emerald-900/60 hover:border-emerald-400/40"
         )}
         title="Voice & Speech Settings"
         aria-label="Voice & Speech Settings"
@@ -57,11 +53,8 @@ export function VoiceSettingsPopover() {
         <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
         <span className="hidden sm:inline">Voice</span>
         <span className="px-1.5 py-0.2 text-[9px] font-mono uppercase rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-          Native
+          Aura-2
         </span>
-        {autoReadEnabled && (
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" title="Auto-read enabled" />
-        )}
       </button>
 
       {isOpen && (
@@ -74,7 +67,7 @@ export function VoiceSettingsPopover() {
             </div>
             <div className="flex items-center gap-1 text-[10px] text-emerald-400/80 font-mono">
               <Sparkles className="h-3 w-3 text-emerald-400" />
-              <span>Web Speech</span>
+              <span>Deepgram Aura-2</span>
             </div>
           </div>
 
@@ -83,14 +76,14 @@ export function VoiceSettingsPopover() {
             <div className="flex items-center justify-between">
               <span className="font-medium text-emerald-200 text-[11px]">Speech Provider</span>
               <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
-                Native
+                aura-2-thalia-en
               </span>
             </div>
             <p className="text-[11px] text-zinc-300 font-medium">
-              Web Speech API
+              Deepgram Aura-2 (Thalia)
             </p>
             <p className="text-[10px] text-zinc-400 leading-relaxed">
-              Device English speech synthesis for assistant responses.
+              Natural-sounding English voice synthesis. Audio is generated on-demand when clicking play on assistant responses.
             </p>
           </div>
 
@@ -117,39 +110,6 @@ export function VoiceSettingsPopover() {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Auto-read Assistant Answers */}
-          <div className="pt-2 border-t border-emerald-500/15">
-            <label className="flex items-start gap-2.5 cursor-pointer group">
-              <input
-                type="checkbox"
-                checked={autoReadEnabled}
-                onChange={(e) => setAutoReadEnabled(e.target.checked)}
-                className="sr-only"
-              />
-              <div
-                className={cn(
-                  "mt-0.5 h-4 w-7 rounded-full transition-colors relative shrink-0",
-                  autoReadEnabled ? "bg-emerald-500" : "bg-zinc-700"
-                )}
-              >
-                <div
-                  className={cn(
-                    "absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white transition-transform",
-                    autoReadEnabled ? "translate-x-3" : "translate-x-0"
-                  )}
-                />
-              </div>
-              <div className="flex-1">
-                <span className="font-medium text-zinc-200 block text-[11px] group-hover:text-emerald-300 transition-colors">
-                  Auto-read responses
-                </span>
-                <span className="text-[10px] text-zinc-400 block leading-relaxed">
-                  Automatically read assistant assessments aloud when analysis completes.
-                </span>
-              </div>
-            </label>
           </div>
         </div>
       )}

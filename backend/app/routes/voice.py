@@ -1,10 +1,11 @@
 import logging
 from typing import Optional
-from fastapi import APIRouter, File, UploadFile, HTTPException, status, Depends
+from fastapi import APIRouter, File, UploadFile, HTTPException, status, Depends, Response
 from pydantic import BaseModel, Field
 from app.config import settings
 from app.auth import get_current_user, AuthenticatedUser
 from app.services.groq_service import groq_service
+from app.services.deepgram_service import deepgram_service
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,10 @@ router = APIRouter(prefix="/api/voice", tags=["Voice"])
 
 class TranscribeResponse(BaseModel):
     text: str = Field(..., description="Transcribed speech text")
+
+
+class SynthesizeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000, description="Assistant response text to synthesize")
 
 
 @router.post("/transcribe", response_model=TranscribeResponse)
@@ -60,4 +65,42 @@ async def transcribe_voice(
 
     logger.info(f"User {current_user.id} transcribed {len(audio_bytes)} bytes of audio ({len(transcription)} chars).")
     return TranscribeResponse(text=transcription)
+
+
+@router.post("/speak")
+async def speak_text(
+    request: SynthesizeRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Converts assistant response text to natural English speech using Deepgram Aura-2.
+    Default Model: aura-2-thalia-en
+    Audio Format: MP3 (audio/mpeg)
+    Protected endpoint: requires valid Supabase authentication.
+    """
+    clean_text = (request.text or "").strip()
+    if not clean_text:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Text for speech synthesis cannot be empty."
+        )
+
+    if len(clean_text) > settings.MAX_TTS_TEXT_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Text exceeds maximum allowable length of {settings.MAX_TTS_TEXT_LENGTH} characters."
+        )
+
+    audio_bytes = await deepgram_service.synthesize_speech(clean_text)
+
+    logger.info(f"User {current_user.id} synthesized speech ({len(clean_text)} chars, {len(audio_bytes)} audio bytes).")
+    return Response(
+        content=audio_bytes,
+        media_type="audio/mpeg",
+        headers={
+            "Content-Disposition": "inline; filename=speech.mp3",
+            "Cache-Control": "no-cache, no-store, must-revalidate"
+        }
+    )
+
 

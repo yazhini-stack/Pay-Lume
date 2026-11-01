@@ -39,4 +39,12 @@ class Settings:
     GROQ_REQUEST_TIMEOUT_SECONDS: float = float(os.getenv("GROQ_REQUEST_TIMEOUT_SECONDS", "30.0"))
     MAX_AUDIO_SIZE_BYTES: int = 15 * 1024 * 1024  # 15 MB audio recording limit
 
+    # Deepgram Text-to-Speech Configuration (Aura-2)
+    DEEPGRAM_API_KEY: str = os.getenv("DEEPGRAM_API_KEY", "")
+    DEEPGRAM_TTS_MODEL: str = os.getenv("DEEPGRAM_TTS_MODEL", "aura-2-thalia-en")
+    DEEPGRAM_TTS_BASE_URL: str = os.getenv("DEEPGRAM_TTS_BASE_URL", "https://api.in.deepgram.com")
+    DEEPGRAM_REQUEST_TIMEOUT_SECONDS: float = float(os.getenv("DEEPGRAM_REQUEST_TIMEOUT_SECONDS", "30.0"))
+    MAX_TTS_TEXT_LENGTH: int = int(os.getenv("MAX_TTS_TEXT_LENGTH", "4000"))
+
 settings = Settings()
+

@@ -57,7 +57,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     setPrefilledQuestion
   } = useChatStore();
 
-  const { speak: ttsSpeak, stop: ttsStop } = useTextToSpeech();
+  const { stop: ttsStop } = useTextToSpeech();
 
   const [currentMessages, setCurrentMessages] = useState<Message[]>([]);
   const [activeSecurityEvidence, setActiveSecurityEvidence] = useState<string[]>([]);
@@ -303,11 +303,6 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
 
             // Turn off streaming AFTER the assistant message has been committed to UI state
             resetStreaming();
-
-            // Auto-read response if enabled
-            if (useSpeechStore.getState().autoReadEnabled) {
-              ttsSpeak(asstMsg.id, asstMsg);
-            }
           } else if (event.type === "error") {
             setStreamError(event.data.message);
             setStreaming(false);

@@ -1,75 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useRef, useCallback, useEffect } from "react";
 import { useSpeechStore } from "@/lib/stores/useSpeechStore";
-import { prepareSpeechText, formatMarkdownForSpeech, splitSpeechChunks } from "./speechFormatter";
+import { apiClient } from "@/lib/api/client";
+import { prepareSpeechText, formatMarkdownForSpeech } from "./speechFormatter";
 import { Message, StructuredAnswer } from "@/types/chat";
-
-/**
- * Selects one fixed English voice, prioritizing high-quality device voices
- * (Natural/Online, Google, Apple) with a reliable fallback to any available
- * English voice or the system default.
- */
-function selectEnglishVoice(): SpeechSynthesisVoice | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return null;
-  }
-
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices || voices.length === 0) {
-    return null;
-  }
-
-  // Filter English voices
-  const englishVoices = voices.filter((v) => {
-    const lang = (v.lang || "").toLowerCase();
-    return lang.startsWith("en-") || lang === "en";
-  });
-
-  const pool = englishVoices.length > 0 ? englishVoices : voices;
-
-  // 1. Prefer high-quality Natural / Online voices (Edge, Windows, Chrome)
-  const naturalVoice = pool.find(
-    (v) =>
-      v.name.includes("Natural") ||
-      v.name.includes("Online (Natural)") ||
-      v.name.includes("Neural")
-  );
-  if (naturalVoice) return naturalVoice;
-
-  // 2. Prefer Google English voices (Chrome)
-  const googleVoice = pool.find(
-    (v) =>
-      v.name.includes("Google") &&
-      (v.lang.toLowerCase().startsWith("en-us") || v.lang.toLowerCase().startsWith("en-gb"))
-  );
-  if (googleVoice) return googleVoice;
-
-  // 3. Prefer Apple premium voices (macOS / iOS)
-  const appleVoice = pool.find(
-    (v) =>
-      v.name.includes("Samantha") ||
-      v.name.includes("Daniel") ||
-      v.name.includes("Karen") ||
-      v.name.includes("Serena")
-  );
-  if (appleVoice) return appleVoice;
-
-  // 4. Default English voice
-  const defaultEn = englishVoices.find((v) => v.default);
-  if (defaultEn) return defaultEn;
-
-  // 5. English US preferred
-  const enUs = englishVoices.find((v) => v.lang.toLowerCase().startsWith("en-us"));
-  if (enUs) return enUs;
-
-  // 6. Any English voice
-  if (englishVoices.length > 0) return englishVoices[0];
-
-  // 7. System default or first available voice
-  const sysDefault = voices.find((v) => v.default);
-  return sysDefault || voices[0] || null;
-}
 
 export function useTextToSpeech() {
   const {
@@ -89,55 +24,91 @@ export function useTextToSpeech() {
     resetPlayback
   } = useSpeechStore();
 
-  // Active utterance references to prevent JavaScript GC from truncating playback
-  const activeUtterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const currentObjectUrlRef = useRef<string | null>(null);
   const currentMessageIdRef = useRef<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const isLoadingRef = useRef<boolean>(false);
 
-  // Stop active speech and reset state
-  const stop = useCallback(() => {
+  // Revoke any temporary object URL and release audio resources
+  const cleanupAudio = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+
+    if (audioRef.current) {
+      audioRef.current.onplay = null;
+      audioRef.current.onpause = null;
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      audioRef.current = null;
+    }
+
+    if (currentObjectUrlRef.current) {
+      URL.revokeObjectURL(currentObjectUrlRef.current);
+      currentObjectUrlRef.current = null;
+    }
+
+    isLoadingRef.current = false;
     currentMessageIdRef.current = null;
-    activeUtterancesRef.current = [];
+  }, []);
 
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-
+  // Stop active speech and reset store
+  const stop = useCallback(() => {
+    cleanupAudio();
     resetPlayback();
-  }, [resetPlayback]);
+  }, [cleanupAudio, resetPlayback]);
 
-  // Pause speech
+  // Pause playback
   const pause = useCallback(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
-      window.speechSynthesis.pause();
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setPlaybackStatus("paused");
     }
-    setPlaybackStatus("paused");
   }, [setPlaybackStatus]);
 
-  // Resume paused speech
+  // Resume paused playback
   const resume = useCallback(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
+    if (audioRef.current && audioRef.current.paused) {
+      audioRef.current.play().then(() => {
+        setPlaybackStatus("playing");
+      }).catch((e) => {
+        console.warn("Could not resume audio playback:", e);
+        setTtsError("Audio playback failed.");
+        resetPlayback();
+      });
     }
-    setPlaybackStatus("playing");
-  }, [setPlaybackStatus]);
+  }, [setPlaybackStatus, setTtsError, resetPlayback]);
 
-  // Main speak function using native Web Speech API
+  // Main speak function using Deepgram Aura-2
   const speak = useCallback(
-    (
+    async (
       messageId: string,
       messageOrText: (Pick<Message, "content"> & { sections?: Partial<StructuredAnswer> }) | string
     ) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      // 1. Prevent duplicate requests while loading the same message
+      if (isLoadingRef.current && currentMessageIdRef.current === messageId) {
         return;
       }
 
-      // Always cancel ongoing speech to prevent overlapping utterances
-      window.speechSynthesis.cancel();
-      activeUtterancesRef.current = [];
+      // 2. If this message is already paused, simply resume it without re-fetching
+      if (
+        currentMessageIdRef.current === messageId &&
+        audioRef.current &&
+        audioRef.current.paused &&
+        playbackStatus === "paused"
+      ) {
+        resume();
+        return;
+      }
 
-      // Format markdown/content into clean conversational text
+      // 3. Stop and clean up any ongoing playback or pending fetch
+      cleanupAudio();
+
+      // 4. Format speech text
       let spokenText = "";
       if (typeof messageOrText === "string") {
         spokenText = formatMarkdownForSpeech(messageOrText);
@@ -147,138 +118,130 @@ export function useTextToSpeech() {
 
       spokenText = spokenText.trim();
       if (!spokenText) {
-        currentMessageIdRef.current = null;
         resetPlayback();
         return;
       }
 
-      // Split into sentence-length chunks to prevent Chrome utterance stall
-      const chunks = splitSpeechChunks(spokenText, 180);
-      if (chunks.length === 0) {
-        currentMessageIdRef.current = null;
-        resetPlayback();
-        return;
+      // Limit length to protect usage and respect API bounds
+      if (spokenText.length > 3800) {
+        spokenText = spokenText.slice(0, 3800) + "...";
       }
 
       currentMessageIdRef.current = messageId;
       setActiveMessageId(messageId);
-      setPlaybackStatus("playing");
+      setPlaybackStatus("loading");
       setTtsError(null);
+      isLoadingRef.current = true;
 
-      const voice = selectEnglishVoice();
-      const rate = speechRate;
-      const utterances: SpeechSynthesisUtterance[] = [];
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
 
-      chunks.forEach((chunk, index) => {
-        const utterance = new SpeechSynthesisUtterance(chunk);
-        if (voice) {
-          utterance.voice = voice;
-          utterance.lang = voice.lang;
-        } else {
-          utterance.lang = "en-US";
-        }
-        utterance.rate = rate;
+      try {
+        const audioBlob = await apiClient.synthesizeSpeech(spokenText, abortController.signal);
 
-        if (index === 0) {
-          utterance.onstart = () => {
-            if (currentMessageIdRef.current === messageId) {
-              setActiveMessageId(messageId);
-              setPlaybackStatus("playing");
-            }
-          };
+        // If message target changed or request was aborted during fetch, exit cleanly
+        if (currentMessageIdRef.current !== messageId || abortController.signal.aborted) {
+          return;
         }
 
-        if (index === chunks.length - 1) {
-          utterance.onend = () => {
-            if (currentMessageIdRef.current === messageId) {
-              currentMessageIdRef.current = null;
-              activeUtterancesRef.current = [];
-              resetPlayback();
-            }
-          };
-        }
+        const objectUrl = URL.createObjectURL(audioBlob);
+        currentObjectUrlRef.current = objectUrl;
 
-        utterance.onerror = (e) => {
-          // Ignore intentional cancellation/interruption
-          if (e.error === "canceled" || e.error === "interrupted") {
-            return;
-          }
-          console.warn("Web Speech API synthesis error:", e.error);
+        const audio = new Audio(objectUrl);
+        audio.playbackRate = speechRate;
+        audioRef.current = audio;
+
+        audio.onplay = () => {
           if (currentMessageIdRef.current === messageId) {
+            setActiveMessageId(messageId);
+            setPlaybackStatus("playing");
+          }
+        };
+
+        audio.onpause = () => {
+          if (currentMessageIdRef.current === messageId && !audio.ended) {
+            setPlaybackStatus("paused");
+          }
+        };
+
+        audio.onended = () => {
+          if (currentMessageIdRef.current === messageId) {
+            if (currentObjectUrlRef.current) {
+              URL.revokeObjectURL(currentObjectUrlRef.current);
+              currentObjectUrlRef.current = null;
+            }
             currentMessageIdRef.current = null;
-            activeUtterancesRef.current = [];
-            setTtsError(e.error || "Speech playback failed");
             resetPlayback();
           }
         };
 
-        utterances.push(utterance);
-      });
+        audio.onerror = () => {
+          if (currentMessageIdRef.current === messageId) {
+            if (currentObjectUrlRef.current) {
+              URL.revokeObjectURL(currentObjectUrlRef.current);
+              currentObjectUrlRef.current = null;
+            }
+            currentMessageIdRef.current = null;
+            setTtsError("Audio playback failed.");
+            resetPlayback();
+          }
+        };
 
-      // Keep utterance references in ref so garbage collection does not abort audio
-      activeUtterancesRef.current = utterances;
+        await audio.play();
+      } catch (err: unknown) {
+        const isAbort = (err as { name?: string })?.name === "AbortError";
+        if (isAbort || currentMessageIdRef.current !== messageId) {
+          return;
+        }
 
-      // Speak sequentially via browser speech synthesis queue
-      for (const u of utterances) {
-        window.speechSynthesis.speak(u);
+        const errorMessage =
+          err instanceof Error
+            ? err.message
+            : "Voice playback is temporarily unavailable.";
+
+        setTtsError(errorMessage);
+        setPlaybackStatus("idle");
+        currentMessageIdRef.current = null;
+      } finally {
+        isLoadingRef.current = false;
+        abortControllerRef.current = null;
       }
     },
-    [setActiveMessageId, setPlaybackStatus, setTtsError, resetPlayback, speechRate]
+    [
+      cleanupAudio,
+      resume,
+      playbackStatus,
+      resetPlayback,
+      setActiveMessageId,
+      setPlaybackStatus,
+      setTtsError,
+      speechRate
+    ]
   );
 
   // Dynamic speech rate update
   const handleSetSpeechRate = useCallback(
     (rate: number) => {
       setSpeechRate(rate);
-      if (activeUtterancesRef.current.length > 0) {
-        for (const u of activeUtterancesRef.current) {
-          u.rate = rate;
-        }
+      if (audioRef.current) {
+        audioRef.current.playbackRate = rate;
       }
     },
     [setSpeechRate]
   );
 
-  // Initialize and monitor voice loading
+  // Initialize and check audio support on mount
   useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setTtsSupported(false);
-      return;
-    }
-
-    setTtsSupported(true);
-
-    const handleVoicesChanged = () => {
-      window.speechSynthesis.getVoices();
-    };
-
-    if (window.speechSynthesis.addEventListener) {
-      window.speechSynthesis.addEventListener("voiceschanged", handleVoicesChanged);
-    } else {
-      window.speechSynthesis.onvoiceschanged = handleVoicesChanged;
-    }
-
-    window.speechSynthesis.getVoices();
-
-    return () => {
-      if (window.speechSynthesis.removeEventListener) {
-        window.speechSynthesis.removeEventListener("voiceschanged", handleVoicesChanged);
-      } else {
-        window.speechSynthesis.onvoiceschanged = null;
-      }
-    };
+    const supported = typeof window !== "undefined" && typeof Audio !== "undefined";
+    setTtsSupported(supported);
   }, [setTtsSupported]);
 
-  // Cleanup on component unmount
+  // Clean up all audio on unmount
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      activeUtterancesRef.current = [];
-      currentMessageIdRef.current = null;
+      cleanupAudio();
     };
-  }, []);
+  }, [cleanupAudio]);
 
   return {
     isTtsSupported,

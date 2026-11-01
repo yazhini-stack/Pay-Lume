@@ -678,6 +678,22 @@ Based on the evidence attached to this thread:
       ] : []
     };
   }
+
+  /**
+   * Mock speech synthesis returning a silent MP3 audio blob.
+   */
+  async synthesizeSpeech(text: string): Promise<Blob> {
+    if (!text || !text.trim()) {
+      throw new Error("Text for speech synthesis cannot be empty.");
+    }
+    // Return a minimal valid MP3 frame
+    const mockMp3 = new Uint8Array([
+      0xff, 0xfb, 0x90, 0x64, 0x00, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    ]);
+    return new Blob([mockMp3], { type: "audio/mpeg" });
+  }
 }
 
 export const mockApiClient = new MockApiClient();
+

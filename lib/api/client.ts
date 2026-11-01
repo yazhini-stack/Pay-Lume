@@ -971,7 +971,7 @@ export class ApiClient {
   }
 
   /**
-   * Sends recorded audio blob to backend ElevenLabs Speech-to-Text endpoint.
+   * Sends recorded audio blob to backend Groq Whisper Speech-to-Text endpoint.
    */
   async transcribeAudio(audioBlob: Blob): Promise<string> {
     const formData = new FormData();
@@ -1004,6 +1004,62 @@ export class ApiClient {
 
     const data = await res.json();
     return data.text || "";
+  }
+
+  /**
+   * Synthesizes assistant response text into natural English speech using Deepgram Aura-2.
+   * Calls authenticated FastAPI POST /api/voice/speak endpoint.
+   * Model: aura-2-thalia-en
+   * Format: MP3 (audio/mpeg)
+   */
+  async synthesizeSpeech(text: string, signal?: AbortSignal): Promise<Blob> {
+    if (USE_MOCK) {
+      return mockApiClient.synthesizeSpeech(text);
+    }
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json"
+    };
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers["Authorization"] = `Bearer ${session.access_token}`;
+      }
+    } catch (e) {
+      console.warn("Could not retrieve Supabase session token:", e);
+    }
+
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}/api/voice/speak`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ text }),
+        signal
+      });
+    } catch (netErr: unknown) {
+      if ((netErr as { name?: string })?.name === "AbortError") {
+        throw netErr;
+      }
+      throw new Error("Unable to reach voice synthesis service. Please check your network connection.");
+    }
+
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error("Your session is unauthenticated or has expired. Please sign in to use voice playback.");
+      }
+      if (res.status === 402) {
+        throw new Error("Voice playback is temporarily unavailable.");
+      }
+      if (res.status === 429) {
+        throw new Error("Voice synthesis rate limit reached. Please try again shortly.");
+      }
+      const err = await res.json().catch(() => ({ detail: "Voice playback is temporarily unavailable." }));
+      throw new Error(err.detail || "Voice playback is temporarily unavailable.");
+    }
+
+    return await res.blob();
   }
 }
 

@@ -43,7 +43,8 @@ export function MessageItem({ message }: MessageItemProps) {
     speak,
     pause,
     resume,
-    stop
+    stop,
+    resetPlayback
   } = useTextToSpeech();
 
   const isUser = message.role === "user";
@@ -239,7 +240,7 @@ export function MessageItem({ message }: MessageItemProps) {
                     Reading aloud...
                   </span>
                   <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-mono hidden sm:inline-flex items-center gap-1 shrink-0">
-                    <Sparkles className="h-2.5 w-2.5 text-emerald-400" /> Web Speech
+                    <Sparkles className="h-2.5 w-2.5 text-emerald-400" /> Deepgram Aura-2
                   </span>
                 </div>
               ) : (
@@ -294,6 +295,26 @@ export function MessageItem({ message }: MessageItemProps) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Graceful TTS Error Alert Banner */}
+      {isThisError && (
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-xs bg-amber-950/40 border-amber-500/30 text-amber-200 animate-in fade-in">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />
+            <span className="text-[11px] font-medium truncate">
+              {ttsError || "Voice playback is temporarily unavailable."}
+            </span>
+          </div>
+          <button
+            onClick={resetPlayback}
+            className="text-[10px] text-amber-400 hover:text-amber-300 p-1 rounded hover:bg-amber-900/40 shrink-0"
+            title="Dismiss notification"
+            aria-label="Dismiss notification"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 

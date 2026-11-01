@@ -3,16 +3,16 @@ import { create } from "zustand";
 export type PlaybackStatus = "idle" | "loading" | "playing" | "paused";
 
 interface SpeechState {
-  // TTS State (Web Speech API)
+  // TTS State (Deepgram Aura-2 via HTML5 Audio)
   isTtsSupported: boolean;
   activeMessageId: string | null;
   playbackStatus: PlaybackStatus;
   speechRate: number; // 0.8, 1.0, 1.25, 1.5
   autoReadEnabled: boolean;
-  playbackEngine: "web-speech" | null;
+  playbackEngine: "deepgram-aura2" | null;
   ttsError: string | null;
 
-  // STT State (ElevenLabs Scribe via MediaRecorder)
+  // STT State (Groq Whisper via MediaRecorder)
   isSttSupported: boolean;
 
   // Actions
@@ -29,8 +29,7 @@ interface SpeechState {
 export const useSpeechStore = create<SpeechState>((set) => ({
   isTtsSupported:
     typeof window !== "undefined" &&
-    "speechSynthesis" in window &&
-    typeof SpeechSynthesisUtterance !== "undefined",
+    typeof Audio !== "undefined",
   activeMessageId: null,
   playbackStatus: "idle",
   speechRate: 1.0,
@@ -50,7 +49,7 @@ export const useSpeechStore = create<SpeechState>((set) => ({
   setPlaybackStatus: (status) =>
     set({
       playbackStatus: status,
-      playbackEngine: status === "idle" ? null : "web-speech"
+      playbackEngine: status === "idle" ? null : "deepgram-aura2"
     }),
   setSpeechRate: (rate) => set({ speechRate: rate }),
   setAutoReadEnabled: (enabled) => set({ autoReadEnabled: enabled }),
