@@ -94,8 +94,8 @@ export function ConversationSidebar({
 
       <aside
         className={cn(
-          "fixed md:relative z-40 h-full flex flex-col bg-[#071109]/95 border-r border-emerald-500/15 backdrop-blur-2xl transition-all duration-300",
-          isSidebarOpen ? "w-72 sm:w-80 max-w-[85vw] translate-x-0 shadow-2xl md:shadow-none" : "w-0 -translate-x-full md:w-20 md:translate-x-0 overflow-hidden"
+          "fixed top-0 left-0 max-md:safe-drawer md:relative md:pb-[env(safe-area-inset-bottom,0px)] z-40 h-full flex flex-col bg-[#071109]/95 border-r border-emerald-500/15 backdrop-blur-2xl transition-all duration-300",
+          isSidebarOpen ? "w-72 sm:w-80 max-w-[85vw] max-md:overflow-y-auto translate-x-0 shadow-2xl md:shadow-none" : "w-0 -translate-x-full md:w-20 md:translate-x-0 overflow-hidden"
         )}
       >
         {/* Top Branding & New Chat Button */}
@@ -121,7 +121,7 @@ export function ConversationSidebar({
             {/* Toggle Button for desktop and mobile */}
             <button
               onClick={() => toggleSidebar()}
-              className="p-1.5 rounded-xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/40 transition-colors touch-manipulation"
+              className="chat-touch p-1.5 rounded-xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/40 transition-colors touch-manipulation"
               title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
               aria-label={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
             >
@@ -140,7 +140,7 @@ export function ConversationSidebar({
           <button
             onClick={onNewChat}
             className={cn(
-              "btn-pill-primary flex items-center justify-center gap-2 py-2 text-xs font-semibold shadow-md active:scale-95 transition-all",
+              "chat-touch btn-pill-primary flex items-center justify-center gap-2 py-2 text-xs font-semibold shadow-md active:scale-95 transition-all",
               !isSidebarOpen && "w-10 h-10 p-0 rounded-2xl mx-auto"
             )}
             title="Start New Payment Analysis"
@@ -158,14 +158,14 @@ export function ConversationSidebar({
                 placeholder="Search history..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-black/40 border border-emerald-500/15 rounded-xl pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-emerald-400/50"
+                className="max-md:min-h-11 w-full bg-black/40 border border-emerald-500/15 rounded-xl pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-emerald-400/50"
               />
             </div>
           )}
         </div>
 
         {/* Conversation List */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+        <div className="max-md:min-h-16 flex-1 overflow-y-auto p-3 space-y-1.5">
           {isSidebarOpen && (
             <div className="px-2 py-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-400/70">
               <span>Past Cases</span>
@@ -274,7 +274,7 @@ export function ConversationSidebar({
                       <h4 className="font-medium truncate text-zinc-200 group-hover:text-emerald-100">
                         {conv.title}
                       </h4>
-                      <div className="flex items-center gap-1.5 text-[10px] text-zinc-500 mt-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-500 mt-0.5">
                         <Clock className="h-2.5 w-2.5" />
                         <span>{formatTimestamp(conv.createdAt)}</span>
                         <span>•</span>
@@ -288,7 +288,7 @@ export function ConversationSidebar({
                       e.stopPropagation();
                       onDeleteConversation(conv.id);
                     }}
-                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-950/40 transition-all flex-shrink-0 touch-manipulation"
+                    className="chat-touch opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-950/40 transition-all flex-shrink-0 touch-manipulation"
                     title="Delete conversation"
                     aria-label="Delete conversation"
                   >
@@ -335,7 +335,7 @@ export function ConversationSidebar({
                     await signOut();
                     router.push("/login");
                   }}
-                  className="p-1.5 text-zinc-400 hover:text-red-400 rounded-lg hover:bg-emerald-950/40 transition-colors"
+                  className="chat-touch p-1.5 text-zinc-400 hover:text-red-400 rounded-lg hover:bg-emerald-950/40 transition-colors"
                   title="Sign Out of Paylume"
                 >
                   <LogOut className="h-3.5 w-3.5" />

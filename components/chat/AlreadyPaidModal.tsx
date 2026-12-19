@@ -102,9 +102,9 @@ export function AlreadyPaidModal({ isOpen, onClose, onSelectFlow }: AlreadyPaidM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="safe-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-xl rounded-3xl bg-[#0b140f] border border-red-500/30 shadow-[0_10px_40px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col max-h-[90dvh]"
+        className="w-full max-w-xl rounded-3xl bg-[#0b140f] border border-red-500/30 shadow-[0_10px_40px_rgba(0,0,0,0.8)] short-dialog overflow-hidden flex flex-col max-h-[min(90dvh,100%)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="already-paid-title"
@@ -129,7 +129,7 @@ export function AlreadyPaidModal({ isOpen, onClose, onSelectFlow }: AlreadyPaidM
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0 touch-manipulation"
+            className="chat-touch p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0 touch-manipulation"
             aria-label="Close post-payment modal"
           >
             <X className="h-4 w-4" />
@@ -137,7 +137,7 @@ export function AlreadyPaidModal({ isOpen, onClose, onSelectFlow }: AlreadyPaidM
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 sm:p-5 space-y-3.5 sm:space-y-4 overflow-y-auto">
+        <div className="p-4 sm:p-5 space-y-3.5 sm:space-y-4 min-h-0 overflow-y-auto">
           {/* Method Selection */}
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-emerald-200 block">

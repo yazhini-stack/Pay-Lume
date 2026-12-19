@@ -20,7 +20,7 @@ export default function RootPage() {
   }, [isLoading, isAuthenticated, router]);
 
   return (
-    <div className="min-h-screen w-full bg-[#060b08] text-zinc-100 flex flex-col items-center justify-center p-6 select-none relative overflow-hidden">
+    <div className="min-h-[100dvh] w-full bg-[#060b08] text-zinc-100 flex flex-col items-center justify-center p-6 select-none relative overflow-hidden">
       {/* Ambient background glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
 

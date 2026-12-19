@@ -27,6 +27,23 @@ interface ChatWorkspaceProps {
   initialConversationId?: string;
 }
 
+// Some mobile keyboards resize only the visual viewport. Leave pinch zoom alone.
+function trackChatHeight(shell: HTMLDivElement | null) {
+  const viewport = window.visualViewport;
+  if (!shell || !viewport) return;
+
+  const resize = () => {
+    if (viewport.scale === 1 && viewport.height < document.documentElement.clientHeight - 1) {
+      shell.style.setProperty("--chat-height", `${viewport.height}px`);
+    } else {
+      shell.style.removeProperty("--chat-height");
+    }
+  };
+  resize();
+  viewport.addEventListener("resize", resize);
+  return () => viewport.removeEventListener("resize", resize);
+}
+
 export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -346,7 +363,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
 
   return (
     <AuthGuard>
-      <div className="flex h-screen h-[100dvh] max-h-[100dvh] w-full bg-[#060b08] text-zinc-100 overflow-hidden select-none relative">
+      <div ref={trackChatHeight} className="chat-shell flex h-[100dvh] max-h-[var(--chat-height,100dvh)] w-full bg-[#060b08] text-zinc-100 overflow-hidden select-none relative">
         {/* 1. LEFT REGION: Collapsible Conversation Sidebar */}
         <ConversationSidebar
           conversations={conversations}
@@ -357,13 +374,13 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
         />
 
         {/* 2. CENTER REGION: Header, Message Thread & Composer */}
-        <main className="flex-1 flex flex-col h-full min-w-0 bg-[#060b08] relative">
+        <main className="@container/chat flex-1 flex flex-col h-full min-w-0 bg-[#060b08] relative">
           {/* Workspace Top Header */}
-          <header className="h-14 px-3 sm:px-6 border-b border-emerald-500/15 flex items-center justify-between bg-[#08120b]/80 backdrop-blur-xl z-10 flex-shrink-0 gap-2">
+          <header className="h-14 px-3 sm:px-6 border-b border-emerald-500/15 flex items-center justify-between bg-[#08120b]/80 backdrop-blur-xl z-10 has-[.voice-menu]:z-[25] flex-shrink-0 gap-2">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
               <button
                 onClick={() => toggleSidebar()}
-                className="p-1.5 rounded-xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/40 md:hidden shrink-0 touch-manipulation"
+                className="chat-touch p-1.5 rounded-xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/40 md:hidden shrink-0 touch-manipulation"
                 title="Open menu"
                 aria-label="Open conversation menu"
               >
@@ -385,19 +402,19 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
 
               <button
                 onClick={() => toggleEvidencePanel()}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/25 text-emerald-300 hover:bg-emerald-900/60 text-xs font-medium transition-colors shrink-0 touch-manipulation"
+                className="chat-touch flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/25 text-emerald-300 hover:bg-emerald-900/60 text-xs font-medium transition-colors shrink-0 touch-manipulation"
                 title={isEvidencePanelOpen ? "Hide Evidence Panel" : "Show Evidence Panel"}
                 aria-label={isEvidencePanelOpen ? "Hide Evidence Panel" : "Show Evidence Panel"}
               >
                 {isEvidencePanelOpen ? (
                   <>
                     <PanelRightClose className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Hide Evidence</span>
+                    <span className="hidden sm:@min-[30rem]/chat:inline">Hide Evidence</span>
                   </>
                 ) : (
                   <>
                     <PanelRightOpen className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Inspect Evidence</span>
+                    <span className="hidden sm:@min-[30rem]/chat:inline">Inspect Evidence</span>
                   </>
                 )}
               </button>
@@ -405,7 +422,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           </header>
 
           {/* Message Thread */}
-          <div className="flex-1 overflow-hidden relative">
+          <div className="min-h-12 flex-1 overflow-hidden relative">
             <MessageThread
               messages={currentMessages}
               isLoading={isConvLoading}
@@ -426,7 +443,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           />
 
           {/* Composer (Persistent at bottom) with safe-area spacing */}
-          <div className="p-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-emerald-500/15 bg-gradient-to-t from-[#060b08] via-[#060b08]/90 to-transparent flex-shrink-0">
+          <div data-tooltip-boundary className="p-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-emerald-500/15 bg-gradient-to-t from-[#060b08] via-[#060b08]/90 to-transparent min-h-0 overflow-y-auto overscroll-contain">
             <Composer onSendMessage={handleSendMessage} />
           </div>
         </main>

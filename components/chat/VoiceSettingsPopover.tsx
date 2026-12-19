@@ -43,7 +43,7 @@ export function VoiceSettingsPopover() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors",
+          "chat-touch flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors",
           "bg-emerald-950/60 border-emerald-500/25 text-emerald-300 hover:bg-emerald-900/60 hover:border-emerald-400/40"
         )}
         title="Voice & Speech Settings"
@@ -58,7 +58,7 @@ export function VoiceSettingsPopover() {
       </button>
 
       {isOpen && (
-        <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80 max-w-sm mx-auto sm:mx-0 p-3.5 sm:p-4 rounded-3xl bg-[#09140d]/95 border border-emerald-500/30 shadow-2xl backdrop-blur-2xl z-50 text-xs space-y-4 animate-in fade-in duration-150">
+        <div className="voice-menu overflow-y-auto overscroll-contain fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80 max-w-sm mx-auto sm:mx-0 p-3.5 sm:p-4 rounded-3xl bg-[#09140d]/95 border border-emerald-500/30 shadow-2xl backdrop-blur-2xl z-50 text-xs space-y-4 animate-in fade-in duration-150">
           {/* Header */}
           <div className="flex items-center justify-between pb-2 border-b border-emerald-500/15">
             <div className="flex items-center gap-2">
@@ -100,7 +100,7 @@ export function VoiceSettingsPopover() {
                   type="button"
                   onClick={() => setSpeechRate(rate)}
                   className={cn(
-                    "py-1.5 rounded-xl border text-center font-mono text-[11px] transition-all",
+                    "chat-touch py-1.5 rounded-xl border text-center font-mono text-[11px] transition-all",
                     speechRate === rate
                       ? "bg-emerald-900/70 border-emerald-400/60 text-emerald-200 font-bold shadow-sm"
                       : "bg-black/30 border-emerald-500/15 text-zinc-400 hover:text-zinc-200 hover:bg-emerald-950/40"

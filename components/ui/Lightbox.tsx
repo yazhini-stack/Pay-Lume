@@ -39,28 +39,28 @@ export function Lightbox({ isOpen, onClose, imageUrl, altText = "Evidence Screen
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/90 backdrop-blur-lg animate-in fade-in duration-200">
       {/* Top control bar */}
-      <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10 px-4 py-2 rounded-2xl bg-[#0b140e]/80 border border-emerald-500/20 backdrop-blur-md">
+      <div className="safe-toolbar absolute top-4 left-4 right-4 flex items-center justify-between z-10 px-4 py-2 rounded-2xl bg-[#0b140e]/80 border border-emerald-500/20 backdrop-blur-md">
         <div className="text-sm font-medium text-emerald-300 truncate max-w-md">
           {title || "Evidence Inspector"}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             onClick={() => setScale((s) => Math.min(s + 0.25, 3))}
-            className="p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-emerald-950/60 transition-colors"
+            className="chat-touch p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-emerald-950/60 transition-colors"
             title="Zoom In"
           >
             <ZoomIn className="h-4 w-4" />
           </button>
           <button
             onClick={() => setScale((s) => Math.max(s - 0.25, 0.5))}
-            className="p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-emerald-950/60 transition-colors"
+            className="chat-touch p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-emerald-950/60 transition-colors"
             title="Zoom Out"
           >
             <ZoomOut className="h-4 w-4" />
           </button>
           <button
             onClick={() => setRotation((r) => (r + 90) % 360)}
-            className="p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-emerald-950/60 transition-colors"
+            className="chat-touch p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-emerald-950/60 transition-colors"
             title="Rotate"
           >
             <RotateCw className="h-4 w-4" />
@@ -68,7 +68,7 @@ export function Lightbox({ isOpen, onClose, imageUrl, altText = "Evidence Screen
           <div className="h-4 w-px bg-emerald-500/20 mx-1" />
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/60 transition-colors"
+            className="chat-touch p-2 rounded-xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/60 transition-colors"
             title="Close"
           >
             <X className="h-5 w-5" />
@@ -91,7 +91,7 @@ export function Lightbox({ isOpen, onClose, imageUrl, altText = "Evidence Screen
             transform: `scale(${scale}) rotate(${rotation}deg)`,
             transition: "transform 0.15s ease-out"
           }}
-          className="max-h-[85vh] max-w-[90vw] object-contain rounded-xl shadow-2xl border border-emerald-500/30 select-none"
+          className="max-h-[85dvh] max-w-full lg:max-w-[90vw] object-contain rounded-xl shadow-2xl border border-emerald-500/30 select-none"
         />
       </div>
     </div>

@@ -57,7 +57,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#060b08] text-zinc-100 flex flex-col justify-center items-center px-3 sm:px-4 py-8 sm:py-12 relative overflow-hidden select-none">
+    <div className="min-h-[100dvh] bg-[#060b08] text-zinc-100 flex flex-col justify-center items-center px-3 sm:px-4 py-8 sm:py-12 relative overflow-hidden select-none">
       {/* Ambient background glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[450px] bg-emerald-600/12 rounded-full blur-[140px] pointer-events-none -z-10" />
 

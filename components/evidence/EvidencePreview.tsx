@@ -34,10 +34,10 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
   if (evidence.type === "qr") {
     const qrData = evidence.qrDecoded;
     return (
-      <div className="space-y-4">
+      <div className="[overflow-wrap:anywhere] space-y-4">
         {/* Cyber-bracket QR display inspired by reference UI */}
-        <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-[#09130c] border border-emerald-500/20 shadow-inner">
-          <div className="relative p-6 bg-[#040805] rounded-2xl border border-emerald-500/30">
+        <div className="flex flex-col items-center justify-center p-3 sm:p-6 rounded-3xl bg-[#09130c] border border-emerald-500/20 shadow-inner">
+          <div className="relative max-w-full p-4 sm:p-6 bg-[#040805] rounded-2xl border border-emerald-500/30">
             {/* Cyber Brackets */}
             <div className="cyber-bracket cyber-bracket-tl" />
             <div className="cyber-bracket cyber-bracket-tr" />
@@ -45,7 +45,7 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
             <div className="cyber-bracket cyber-bracket-br" />
 
             {/* Styled QR Matrix Mockup */}
-            <div className="w-36 h-36 flex items-center justify-center relative">
+            <div className="w-36 max-w-full aspect-square flex items-center justify-center relative">
               <svg 
                 className="w-full h-full text-emerald-400 drop-shadow-[0_0_10px_rgba(124,230,152,0.4)]"
                 viewBox="0 0 24 24" 
@@ -59,7 +59,7 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
             </div>
           </div>
 
-          <div className="mt-4 text-center">
+          <div className="max-w-full mt-4 text-center">
             <span className="text-xs uppercase tracking-widest text-emerald-400/70 font-mono">
               Decoded Payment Barcode
             </span>
@@ -71,11 +71,11 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
 
         {/* Decoded Key-Value Table */}
         <div className="rounded-2xl bg-[#09130c]/70 border border-emerald-500/15 p-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-y-1 items-center justify-between">
             <span className="text-xs font-medium text-zinc-400">Decoded Payload Fields</span>
             <button
               onClick={() => handleCopy(qrData?.rawPayload || "")}
-              className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300"
+              className="chat-touch flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300"
             >
               {hasCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               <span>{hasCopied ? "Copied" : "Copy Raw"}</span>
@@ -84,9 +84,9 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
 
           <div className="divide-y divide-emerald-500/10 text-xs">
             {qrData?.parsedFields && Object.entries(qrData.parsedFields).map(([k, v]) => (
-              <div key={k} className="py-2 flex items-start justify-between gap-4">
+              <div key={k} className="py-2 flex items-start justify-between flex-wrap gap-x-4 gap-y-1">
                 <span className="text-zinc-400">{k}</span>
-                <span className="text-emerald-200 font-mono text-right break-all">{v}</span>
+                <span className="text-emerald-200 font-mono ml-auto text-right break-all">{v}</span>
               </div>
             ))}
             {!qrData?.parsedFields && qrData?.rawPayload && (
@@ -113,15 +113,15 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
 
     return (
       <div className="space-y-4">
-        <div className="p-5 rounded-3xl bg-[#09130c] border border-emerald-500/20 space-y-4">
+        <div className="[overflow-wrap:anywhere] p-3 sm:p-5 rounded-3xl bg-[#09130c] border border-emerald-500/20 space-y-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-emerald-950/80 border border-emerald-500/30 flex items-center justify-center text-emerald-300">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="shrink-0 h-10 w-10 rounded-2xl bg-emerald-950/80 border border-emerald-500/30 flex items-center justify-center text-emerald-300">
                 <Globe className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="text-sm font-semibold text-emerald-100">{domain}</h4>
-                <div className="flex items-center gap-1.5 text-xs text-zinc-400 mt-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-400 mt-0.5">
                   {isHttps ? (
                     <span className="flex items-center gap-1 text-emerald-400">
                       <Lock className="h-3 w-3" /> HTTPS
@@ -140,7 +140,7 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
               href={urlStr}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 text-zinc-400 hover:text-emerald-300 rounded-xl hover:bg-emerald-950/40"
+              className="chat-touch shrink-0 p-2 text-zinc-400 hover:text-emerald-300 rounded-xl hover:bg-emerald-950/40"
               title="Open link (Caution)"
             >
               <ExternalLink className="h-4 w-4" />
@@ -152,9 +152,9 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
           </div>
 
           {meta?.reputationScore && (
-            <div className="flex items-center justify-between text-xs pt-1">
+            <div className="flex flex-wrap gap-y-1 items-center justify-between text-xs pt-1">
               <span className="text-zinc-400">Heuristic Assessment</span>
-              <Badge variant="amber" size="sm" dot>
+              <Badge variant="amber" size="sm" dot className="max-w-full [&>span]:shrink-0">
                 {meta.reputationScore}
               </Badge>
             </div>
@@ -179,7 +179,7 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
           
           <button
             onClick={() => setIsLightboxOpen(true)}
-            className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-200 text-xs font-medium backdrop-blur-md hover:bg-emerald-900 transition-colors"
+            className="chat-touch absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-200 text-xs font-medium backdrop-blur-md hover:bg-emerald-900 transition-colors"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span>Inspect Full Image</span>
@@ -187,7 +187,7 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
         </div>
 
         {evidence.fileMeta && (
-          <div className="flex items-center justify-between text-xs text-zinc-400 px-1">
+          <div className="flex flex-wrap gap-y-1 items-center justify-between [overflow-wrap:anywhere] text-xs text-zinc-400 px-1">
             <span>{evidence.fileMeta.name}</span>
             <span>{(evidence.fileMeta.size / 1024).toFixed(0)} KB</span>
           </div>
@@ -207,20 +207,20 @@ export function EvidencePreview({ evidence }: EvidencePreviewProps) {
   return (
     <div className="space-y-3">
       <div className="p-4 rounded-2xl bg-[#09130c] border border-emerald-500/20 space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-y-1 items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-emerald-400">
             <FileText className="h-3.5 w-3.5" />
             <span>Verbatim Notification Text</span>
           </div>
           <button
             onClick={() => handleCopy(evidence.rawText || "")}
-            className="text-xs text-zinc-400 hover:text-emerald-300 flex items-center gap-1"
+            className="chat-touch text-xs text-zinc-400 hover:text-emerald-300 flex items-center gap-1"
           >
             {hasCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
             <span>{hasCopied ? "Copied" : "Copy"}</span>
           </button>
         </div>
-        <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap font-sans bg-black/40 p-3 rounded-xl border border-emerald-500/10">
+        <p className="[overflow-wrap:anywhere] text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap font-sans bg-black/40 p-3 rounded-xl border border-emerald-500/10">
           {evidence.rawText}
         </p>
       </div>

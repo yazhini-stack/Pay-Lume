@@ -77,7 +77,7 @@ export function MessageItem({ message }: MessageItemProps) {
   const renderTextWithCitations = (content: string, citations?: Citation[]) => {
     if (!citations || citations.length === 0) {
       return (
-        <div className="prose prose-invert prose-sm max-w-none text-zinc-200 break-words overflow-x-auto">
+        <div className="prose prose-invert prose-sm max-w-none text-zinc-200 message-markdown [overflow-wrap:anywhere]">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {content}
           </ReactMarkdown>
@@ -88,7 +88,7 @@ export function MessageItem({ message }: MessageItemProps) {
     // Split on citation tags like [1], [2], [3]
     const parts = content.split(/(\[\d+\])/g);
     return (
-      <div className="text-sm text-zinc-200 leading-relaxed space-y-2 whitespace-pre-wrap break-words min-w-0">
+      <div className="text-sm text-zinc-200 leading-relaxed space-y-2 whitespace-pre-wrap [overflow-wrap:anywhere] min-w-0">
         {parts.map((part, index) => {
           const match = part.match(/\[(\d+)\]/);
           if (match) {
@@ -117,7 +117,7 @@ export function MessageItem({ message }: MessageItemProps) {
     return (
       <div className="flex items-start justify-end gap-2.5 sm:gap-3 max-w-3xl ml-auto min-w-0">
         <div className="p-3.5 sm:p-4 rounded-3xl rounded-tr-sm bg-gradient-to-br from-[#12281b] to-[#0b1710] border border-emerald-500/25 shadow-lg text-emerald-50 text-sm max-w-[88%] sm:max-w-xl break-words min-w-0">
-          <p className="leading-relaxed font-sans break-words">{message.content}</p>
+          <p className="leading-relaxed font-sans [overflow-wrap:anywhere]">{message.content}</p>
           <div className="mt-2 flex items-center justify-end gap-2 text-[10px] text-emerald-400/60">
             <span>{formatTimestamp(message.createdAt)}</span>
           </div>
@@ -170,7 +170,7 @@ export function MessageItem({ message }: MessageItemProps) {
               onClick={handleTogglePlayback}
               disabled={isThisLoading}
               className={cn(
-                "p-1.5 rounded-lg transition-colors flex items-center justify-center touch-manipulation min-h-[36px] min-w-[36px]",
+                "chat-touch p-1.5 rounded-lg transition-colors flex items-center justify-center touch-manipulation min-h-[36px] min-w-[36px]",
                 isThisActive
                   ? "bg-emerald-900/60 text-emerald-200 border border-emerald-400/40"
                   : "text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/40"
@@ -208,7 +208,7 @@ export function MessageItem({ message }: MessageItemProps) {
 
           <button
             onClick={handleCopy}
-            className="p-1.5 text-zinc-400 hover:text-emerald-300 rounded-lg hover:bg-emerald-950/40 transition-colors touch-manipulation min-h-[36px] min-w-[36px] flex items-center justify-center"
+            className="chat-touch p-1.5 text-zinc-400 hover:text-emerald-300 rounded-lg hover:bg-emerald-950/40 transition-colors touch-manipulation min-h-[36px] min-w-[36px] flex items-center justify-center"
             title="Copy answer"
           >
             {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
@@ -303,7 +303,7 @@ export function MessageItem({ message }: MessageItemProps) {
         <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border text-xs bg-amber-950/40 border-amber-500/30 text-amber-200 animate-in fade-in">
           <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />
-            <span className="text-[11px] font-medium truncate">
+            <span className="text-[11px] font-medium [overflow-wrap:anywhere]">
               {ttsError || "Voice playback is temporarily unavailable."}
             </span>
           </div>
@@ -383,8 +383,8 @@ export function MessageItem({ message }: MessageItemProps) {
 
       {/* Source Popover Modal when clicking superscript [N] */}
       {activePopoverCitation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="max-w-md w-full max-h-[85dvh] overflow-y-auto p-4 sm:p-5 rounded-3xl bg-[#0b160f] border border-emerald-500/30 shadow-2xl space-y-3">
+        <div className="safe-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="[overflow-wrap:anywhere] max-w-md w-full max-h-[min(85dvh,100%)] overflow-y-auto p-4 sm:p-5 rounded-3xl bg-[#0b160f] border border-emerald-500/30 shadow-2xl space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 font-bold shrink-0">
@@ -394,7 +394,7 @@ export function MessageItem({ message }: MessageItemProps) {
               </div>
               <button
                 onClick={() => setActivePopoverCitation(null)}
-                className="text-zinc-400 hover:text-white text-xs p-1.5 rounded-lg hover:bg-emerald-950/50 shrink-0"
+                className="chat-touch text-zinc-400 hover:text-white text-xs p-1.5 rounded-lg hover:bg-emerald-950/50 shrink-0"
                 aria-label="Close citation details"
               >
                 <X className="h-4 w-4" />

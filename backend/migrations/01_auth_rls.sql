@@ -50,3 +50,4 @@ CREATE POLICY "Users can only delete their own conversations"
     ON public.chat_conversations
     FOR DELETE
     USING (auth.uid() = user_id);
+

@@ -53,12 +53,12 @@ export function SecurityInsights({
 
   return (
     <div className="w-full px-3 sm:px-6 py-1 select-none flex-shrink-0 z-20">
-      <div className="rounded-2xl bg-[#08130c]/90 border border-emerald-500/20 hover:border-emerald-500/35 backdrop-blur-xl shadow-lg transition-all duration-200 overflow-hidden">
+      <div className="flex flex-col max-h-[max(7rem,calc(var(--chat-height,100dvh)-14rem))] rounded-2xl bg-[#08130c]/90 border border-emerald-500/20 hover:border-emerald-500/35 backdrop-blur-xl shadow-lg transition-all duration-200 overflow-hidden">
         {/* Collapsed Header Bar */}
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-emerald-950/30 transition-colors group"
+          className="w-full shrink-0 px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-emerald-950/30 transition-colors group"
           aria-expanded={isExpanded}
         >
           <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -90,7 +90,7 @@ export function SecurityInsights({
 
         {/* Expanded Panel */}
         {isExpanded && (
-          <div className="border-t border-emerald-500/15 p-4 sm:p-5 space-y-4 max-h-80 sm:max-h-96 overflow-y-auto bg-[#060e09]/95 text-xs text-zinc-300">
+          <div className="border-t border-emerald-500/15 p-4 sm:p-5 space-y-4 max-h-[38dvh] sm:max-h-96 overflow-y-auto bg-[#060e09]/95 text-xs text-zinc-300">
             {/* 1. Security Evidence Indicators */}
             {indicatorCount > 0 && (
               <div className="space-y-2.5">

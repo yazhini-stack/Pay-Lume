@@ -248,7 +248,7 @@ export function MessageThread({
 
             {/* Live Streaming Message */}
             {isStreaming && (
-              <div className="space-y-4 max-w-3xl mr-auto">
+              <div className="w-full min-w-0 space-y-4 max-w-3xl mr-auto">
                 <RAGPipelineIndicator status={streamingStatus} />
 
                 {(streamingContent || streamingSections.observed || streamingSections.interpretation || streamingSections.actions) && (
@@ -271,9 +271,9 @@ export function MessageThread({
             )}
 
             {streamError && (
-              <div className="p-4 rounded-2xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex items-start gap-3 my-3">
+              <div className="p-4 rounded-2xl bg-red-950/40 border border-red-500/30 text-red-200 text-xs flex flex-wrap items-start gap-3 my-3">
                 <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
-                <div className="flex-1 space-y-1">
+                <div className="min-w-0 flex-1 basis-48 space-y-1 [overflow-wrap:anywhere]">
                   <div className="font-semibold text-red-100">Unable to generate response</div>
                   <div className="text-zinc-300 leading-relaxed">{streamError}</div>
                 </div>
@@ -283,7 +283,7 @@ export function MessageThread({
                       setStreamError(null);
                       onRetryStream();
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-red-900/40 hover:bg-red-800/60 text-xs font-medium text-red-200 border border-red-500/30 transition-all shrink-0"
+                    className="chat-touch px-3 py-1.5 rounded-xl bg-red-900/40 hover:bg-red-800/60 text-xs font-medium text-red-200 border border-red-500/30 transition-all shrink-0"
                   >
                     Retry
                   </button>

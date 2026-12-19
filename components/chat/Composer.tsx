@@ -248,8 +248,8 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
 
       {/* Extraction Failure Banner with Retry */}
       {uploadError && (
-        <div className="p-3.5 rounded-2xl bg-red-950/50 border border-red-500/40 text-red-200 text-xs flex items-center justify-between gap-3 animate-in fade-in">
-          <div className="flex items-center gap-2">
+        <div className="p-3.5 rounded-2xl bg-red-950/50 border border-red-500/40 text-red-200 text-xs flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex min-w-0 [overflow-wrap:anywhere] items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-red-400 flex-shrink-0" />
             <span>{uploadError}</span>
           </div>
@@ -259,7 +259,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
                 setUploadError(null);
                 fileInputRef.current?.click();
               }}
-              className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-red-900/60 hover:bg-red-800 text-white font-medium"
+              className="chat-touch flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-red-900/60 hover:bg-red-800 text-white font-medium"
             >
               <RotateCw className="h-3 w-3" />
               <span>Retry</span>
@@ -277,13 +277,13 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
       {/* Voice Recognition Error Banner with Retry */}
       {sttError && (
         <div
-          className="p-3.5 rounded-2xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-3 animate-in fade-in"
+          className="p-3.5 rounded-2xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-xs flex max-sm:flex-wrap items-center justify-between gap-3 animate-in fade-in"
           role="alert"
           aria-live="assertive"
         >
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-400 flex-shrink-0" />
-            <span className="leading-snug">{sttError}</span>
+            <span className="[overflow-wrap:anywhere] leading-snug">{sttError}</span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             {sttErrorType !== "unsupported" && (
@@ -293,7 +293,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
                   clearSttError();
                   handleStartVoice();
                 }}
-                className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-amber-900/60 hover:bg-amber-800 text-amber-100 font-medium transition-colors"
+                className="chat-touch flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-amber-900/60 hover:bg-amber-800 text-amber-100 font-medium transition-colors"
                 title="Retry voice input"
               >
                 <RotateCw className="h-3 w-3" />
@@ -324,10 +324,10 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="p-2.5 rounded-xl bg-black/40 font-mono text-[11px] text-zinc-300 max-h-20 overflow-y-auto italic">
+          <p className="p-2.5 rounded-xl bg-black/40 font-mono text-[11px] text-zinc-300 max-h-20 overflow-y-auto [overflow-wrap:anywhere] italic">
             "{detectedPastedText.slice(0, 150)}…"
           </p>
-          <div className="flex gap-2 justify-end">
+          <div className="flex flex-wrap gap-2 justify-end">
             <button
               onClick={() => {
                 setInputText((prev) => prev + detectedPastedText);
@@ -394,7 +394,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
               </span>
               <button
                 onClick={removeEvidence}
-                className="ml-1 p-0.5 rounded-full hover:bg-emerald-800/60 text-zinc-400 hover:text-white transition-colors shrink-0 touch-manipulation"
+                className="chat-touch max-md:-my-1.5 ml-1 p-0.5 rounded-full hover:bg-emerald-800/60 text-zinc-400 hover:text-white transition-colors shrink-0 touch-manipulation"
                 title="Remove evidence"
                 aria-label="Remove evidence"
               >
@@ -407,25 +407,9 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
           </div>
         )}
 
-        {/* Voice Transcription Error Banner */}
-        {sttStatus === "error" && sttError && (
-          <div className="mb-2 px-3 py-1.5 rounded-2xl bg-red-950/70 border border-red-500/40 text-[11px] text-red-200 flex items-center justify-between gap-2 animate-in fade-in">
-            <span className="truncate">{sttError}</span>
-            <button
-              type="button"
-              onClick={clearSttError}
-              className="p-1 rounded-full hover:bg-red-900/60 text-red-300 hover:text-white transition-colors shrink-0"
-              title="Dismiss error"
-              aria-label="Dismiss error"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        )}
-
         {/* Live Interim Transcription Bar while Listening */}
         {sttStatus === "listening" && (
-          <div className="mb-2 px-3 py-2 rounded-2xl bg-red-950/50 border border-red-500/40 text-xs flex items-center justify-between gap-2.5 animate-in fade-in">
+          <div className="mb-2 px-3 py-2 rounded-2xl bg-red-950/50 border border-red-500/40 text-xs flex max-sm:flex-col sm:items-center-center justify-between gap-2.5 animate-in fade-in">
             <div className="flex items-center gap-2 overflow-hidden flex-1 min-w-0">
               <span className="flex items-end gap-0.5 h-3 shrink-0">
                 <span className="w-0.5 h-2 bg-red-400 animate-pulse" />
@@ -462,7 +446,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
         )}
 
         {/* Text Area and Microphone Button */}
-        <div className="relative flex items-center gap-2">
+        <div className="relative flex max-sm:flex-wrap items-center gap-2">
           <textarea
             ref={textareaRef}
             value={inputText}
@@ -476,7 +460,10 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
                 ? "Ask a question about this evidence (e.g., 'Is it safe to pay this?')..."
                 : "Ask anything about suspicious payments, or attach evidence below..."
             }
-            className="w-full bg-transparent text-base sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none max-h-36 py-2 px-1.5 sm:px-2 leading-relaxed"
+            className={cn(
+              "min-w-0 flex-1 bg-transparent text-base sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none max-h-36 py-2 px-1.5 sm:px-2 leading-relaxed",
+              (sttStatus === "listening" || sttStatus === "processing" || sttStatus === "success") && "max-sm:basis-full"
+            )}
           />
 
           {/* Voice Input Button: States for Idle, Listening, Processing, Success */}
@@ -486,7 +473,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
               onClick={stopListening}
               aria-label="Stop recording voice input"
               title="Stop listening (Insert transcript)"
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-red-950/90 border border-red-500/60 text-red-200 hover:bg-red-900 text-xs font-semibold shrink-0 transition-all shadow-lg animate-pulse touch-manipulation"
+              className="chat-touch max-sm:ml-auto flex items-center gap-1 px-3 py-1.5 rounded-full bg-red-950/90 border border-red-500/60 text-red-200 hover:bg-red-900 text-xs font-semibold shrink-0 transition-all shadow-lg animate-pulse touch-manipulation"
             >
               <span className="h-2 w-2 rounded-full bg-red-500 animate-ping" />
               <span>Done</span>
@@ -494,7 +481,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
             </button>
           ) : sttStatus === "processing" ? (
             <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-medium shrink-0 animate-pulse"
+              className="max-sm:ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-medium shrink-0 animate-pulse"
               title="Finalizing speech recognition"
             >
               <RotateCw className="h-3 w-3 animate-spin" />
@@ -502,7 +489,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
             </div>
           ) : sttStatus === "success" ? (
             <div
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-200 text-xs font-semibold shrink-0 animate-in fade-in"
+              className="max-sm:ml-auto flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-200 text-xs font-semibold shrink-0 animate-in fade-in"
               title="Speech transcribed successfully"
             >
               <Check className="h-3.5 w-3.5 text-emerald-400 stroke-[2.5]" />
@@ -515,7 +502,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
               disabled={disabled || isStreaming}
               aria-label="Start voice input"
               title={isSttSupported ? "Voice input: Speak your question" : "Voice input not supported in this browser"}
-              className="p-2 rounded-2xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/60 border border-transparent hover:border-emerald-500/30 transition-all shrink-0 touch-manipulation"
+              className="chat-touch p-2.5 sm:p-2 rounded-2xl text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/60 border border-transparent hover:border-emerald-500/30 transition-all shrink-0 touch-manipulation"
             >
               <Mic className="h-4 w-4" />
             </button>
@@ -538,7 +525,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
               type="button"
               onClick={() => checkAndProceedWithUpload(() => fileInputRef.current?.click())}
               disabled={disabled || isStreaming}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/25 text-emerald-300 hover:bg-emerald-900/60 hover:border-emerald-400/50 text-xs font-medium transition-colors shrink-0 touch-manipulation min-h-[34px]"
+              className="chat-touch flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/25 text-emerald-300 hover:bg-emerald-900/60 hover:border-emerald-400/50 text-xs font-medium transition-colors shrink-0 touch-manipulation min-h-[34px]"
               title="Attach screenshot, QR, or paste URL"
             >
               <Paperclip className="h-3.5 w-3.5 shrink-0" />
@@ -551,7 +538,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
               type="button"
               onClick={() => openAlreadyPaidModal()}
               disabled={disabled || isStreaming}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-red-950/40 hover:bg-red-900/60 border border-red-500/25 hover:border-red-500/40 text-red-300 text-xs font-medium transition-colors shrink-0 touch-manipulation min-h-[34px]"
+              className="chat-touch flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-red-950/40 hover:bg-red-900/60 border border-red-500/25 hover:border-red-500/40 text-red-300 text-xs font-medium transition-colors shrink-0 touch-manipulation min-h-[34px]"
               title="Emergency assistance if payment was already made"
             >
               <AlertOctagon className="h-3.5 w-3.5 text-red-400 shrink-0" />
@@ -566,6 +553,11 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
             </div>
           </div>
 
+          {activeEvidence && !hasQuestion && (
+            <p className="w-full text-xs text-zinc-400 [@media(min-width:64rem)_and_(hover:hover)]:hidden">
+              Please enter a question to analyze this evidence
+            </p>
+          )}
           <div className="flex items-center gap-2 ml-auto shrink-0">
             {/* Tooltip for disabled send button when evidence is attached without question */}
             {activeEvidence && !hasQuestion ? (
@@ -575,7 +567,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
                     variant="pill-primary"
                     size="sm"
                     disabled={true}
-                    className="flex items-center gap-1.5"
+                    className="chat-touch flex items-center gap-1.5"
                   >
                     <span>Send</span>
                     <Send className="h-3.5 w-3.5" />
@@ -588,7 +580,7 @@ export function Composer({ onSendMessage, disabled }: ComposerProps) {
                 size="sm"
                 onClick={handleSend}
                 disabled={!canSend}
-                className="flex items-center gap-1.5"
+                className="chat-touch flex items-center gap-1.5"
               >
                 <span>Send</span>
                 <Send className="h-3.5 w-3.5" />

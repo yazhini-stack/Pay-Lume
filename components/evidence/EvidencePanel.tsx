@@ -34,7 +34,7 @@ export function EvidencePanel() {
         aria-hidden="true"
       />
 
-      <aside className="fixed inset-y-0 right-0 z-50 w-full max-w-[85vw] sm:max-w-sm h-full flex flex-col bg-[#08100b]/95 border-l border-emerald-500/20 backdrop-blur-2xl shadow-2xl lg:relative lg:w-80 xl:w-96 lg:max-w-none lg:shadow-none lg:z-20 flex-shrink-0 animate-in slide-in-from-right duration-300">
+      <aside className="max-lg:safe-drawer fixed inset-y-0 right-0 z-50 w-full max-w-[85vw] sm:max-w-sm h-full flex flex-col bg-[#08100b]/95 border-l border-emerald-500/20 backdrop-blur-2xl shadow-2xl lg:relative lg:w-80 xl:w-96 lg:max-w-none lg:shadow-none lg:z-20 flex-shrink-0 animate-in slide-in-from-right duration-300">
         {/* Panel Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 border-b border-emerald-500/15">
         <div className="flex items-center gap-2.5">
@@ -48,7 +48,7 @@ export function EvidencePanel() {
         </div>
         <button
           onClick={() => toggleEvidencePanel(false)}
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/40 transition-colors"
+          className="chat-touch p-1.5 rounded-lg text-zinc-400 hover:text-emerald-300 hover:bg-emerald-950/40 transition-colors"
           title="Collapse evidence panel"
         >
           <X className="h-4 w-4" />
@@ -56,10 +56,10 @@ export function EvidencePanel() {
       </div>
 
       {/* Panel Content */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-5">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-5">
         {activeEvidence ? (
           <>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap gap-y-1 items-center justify-between text-xs">
               <Badge variant="emerald" dot>
                 {activeEvidence.type.toUpperCase()} EVIDENCE
               </Badge>

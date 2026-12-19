@@ -182,3 +182,64 @@ body {
   outline: 2px solid #7ce698;
   outline-offset: 2px;
 }
+
+/* The composer already reserves the bottom inset. */
+body:has(.chat-shell) {
+  min-height: 100dvh;
+}
+
+.chat-shell {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    0 env(safe-area-inset-left, 0px);
+}
+
+@utility safe-drawer {
+  max-height: var(--chat-height, 100dvh);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.safe-toolbar {
+  top: max(1rem, env(safe-area-inset-top, 0px));
+}
+
+.safe-overlay {
+  --gutter: 0.75rem;
+  padding: max(var(--gutter), env(safe-area-inset-top, 0px)) max(var(--gutter), env(safe-area-inset-right, 0px))
+    max(var(--gutter), env(safe-area-inset-bottom, 0px)) max(var(--gutter), env(safe-area-inset-left, 0px));
+}
+
+@media (width >= 40rem) {
+  .safe-overlay {
+    --gutter: 1rem;
+  }
+}
+
+.voice-menu {
+  max-height: calc(var(--chat-height, 100dvh) - 5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+@media (width < 48rem) {
+  .chat-touch {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (height < 30rem) {
+  .short-dialog {
+    display: block;
+    overflow-y: auto;
+  }
+}
+
+.message-markdown pre,
+.message-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
