@@ -680,18 +680,30 @@ Based on the evidence attached to this thread:
   }
 
   /**
-   * Mock speech synthesis returning a silent MP3 audio blob.
+   * Mock speech synthesis returning a silent WAV audio blob.
    */
   async synthesizeSpeech(text: string): Promise<Blob> {
     if (!text || !text.trim()) {
       throw new Error("Text for speech synthesis cannot be empty.");
     }
-    // Return a minimal valid MP3 frame
-    const mockMp3 = new Uint8Array([
-      0xff, 0xfb, 0x90, 0x64, 0x00, 0x00, 0x00, 0x00,
-      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    ]);
-    return new Blob([mockMp3], { type: "audio/mpeg" });
+    // 100 ms of mono, 16-bit PCM silence at 8 kHz.
+    const wav = new ArrayBuffer(44 + 1600);
+    const view = new DataView(wav);
+    const tag = (offset: number, text: string) => new Uint8Array(wav, offset, 4).set(new TextEncoder().encode(text));
+    tag(0, "RIFF");
+    view.setUint32(4, wav.byteLength - 8, true);
+    tag(8, "WAVE");
+    tag(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true);
+    view.setUint32(28, 16000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    tag(36, "data");
+    view.setUint32(40, wav.byteLength - 44, true);
+    return new Blob([wav], { type: "audio/wav" });
   }
 }
 

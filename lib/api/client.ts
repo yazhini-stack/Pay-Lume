@@ -1007,12 +1007,9 @@ export class ApiClient {
   }
 
   /**
-   * Synthesizes assistant response text into natural English speech using Deepgram Aura-2.
-   * Calls authenticated FastAPI POST /api/voice/speak endpoint.
-   * Model: aura-2-thalia-en
-   * Format: MP3 (audio/mpeg)
+   * Authenticated offline Piper WAV synthesis.
    */
-  async synthesizeSpeech(text: string, signal?: AbortSignal): Promise<Blob> {
+  async synthesizeSpeech(text: string, signal?: AbortSignal, voice?: string, speed?: number): Promise<Blob> {
     if (USE_MOCK) {
       return mockApiClient.synthesizeSpeech(text);
     }
@@ -1035,7 +1032,7 @@ export class ApiClient {
       res = await fetch(`${API_URL}/api/voice/speak`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, voice, speed }),
         signal
       });
     } catch (netErr: unknown) {
@@ -1059,7 +1056,11 @@ export class ApiClient {
       throw new Error(err.detail || "Voice playback is temporarily unavailable.");
     }
 
-    return await res.blob();
+    const blob = await res.blob();
+    if (blob.type.split(";")[0] !== "audio/wav" || blob.size <= 44) {
+      throw new Error("Invalid speech audio.");
+    }
+    return blob;
   }
 }
 

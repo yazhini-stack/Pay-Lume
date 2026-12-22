@@ -3,13 +3,14 @@ import { create } from "zustand";
 export type PlaybackStatus = "idle" | "loading" | "playing" | "paused";
 
 interface SpeechState {
-  // TTS State (Deepgram Aura-2 via HTML5 Audio)
+  // TTS State
   isTtsSupported: boolean;
   activeMessageId: string | null;
   playbackStatus: PlaybackStatus;
-  speechRate: number; // 0.8, 1.0, 1.25, 1.5
+  speechRate: number;
   autoReadEnabled: boolean;
-  playbackEngine: "deepgram-aura2" | null;
+  playbackEngine: "piper" | "browser" | null;
+  selectedVoice: string;
   ttsError: string | null;
 
   // STT State (Groq Whisper via MediaRecorder)
@@ -29,12 +30,13 @@ interface SpeechState {
 export const useSpeechStore = create<SpeechState>((set) => ({
   isTtsSupported:
     typeof window !== "undefined" &&
-    typeof Audio !== "undefined",
+    (typeof Audio !== "undefined" || "speechSynthesis" in window),
   activeMessageId: null,
   playbackStatus: "idle",
   speechRate: 1.0,
   autoReadEnabled: false,
   playbackEngine: null,
+  selectedVoice: "en_US-ryan-medium",
   ttsError: null,
 
   isSttSupported:
@@ -46,11 +48,7 @@ export const useSpeechStore = create<SpeechState>((set) => ({
     ),
 
   setActiveMessageId: (id) => set({ activeMessageId: id }),
-  setPlaybackStatus: (status) =>
-    set({
-      playbackStatus: status,
-      playbackEngine: status === "idle" ? null : "deepgram-aura2"
-    }),
+  setPlaybackStatus: (playbackStatus) => set({ playbackStatus }),
   setSpeechRate: (rate) => set({ speechRate: rate }),
   setAutoReadEnabled: (enabled) => set({ autoReadEnabled: enabled }),
   setTtsSupported: (supported) => set({ isTtsSupported: supported }),

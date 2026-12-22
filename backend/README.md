@@ -170,6 +170,27 @@ The script will:
 
 ## Running the Applications
 
+### Local Piper speech
+
+From the repository root, activate the backend virtual environment and run:
+
+```powershell
+python -m pip install -r backend/requirements.txt
+python -m piper_tts.download_voices --data-dir backend/models/piper en_US-ryan-medium
+python backend/test_voice_piper.py
+```
+
+The initial download needs internet access. The model and its JSON configuration
+are ignored by Git. Each new checkout needs both files. The service verifies
+their SHA-256 digests before loading Ryan Medium for CPU inference. Use one
+worker locally because each process has its own model and concurrency limit.
+
+With a Supabase bearer token, `GET /api/voice/status` reports voice availability.
+`POST /api/voice/speak` accepts `{"text":"Check the amount.","voice":"en_US-ryan-medium","speed":1.0}`
+and returns WAV audio. Voice and speed are optional. Missing or corrupt assets
+return 503. Browser speech can take over before playback starts. Browser voices
+depend on the device and may require network access.
+
 ### Start the Backend Server (Port 8000)
 ```powershell
 cd backend

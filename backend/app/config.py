@@ -39,11 +39,15 @@ class Settings:
     GROQ_REQUEST_TIMEOUT_SECONDS: float = float(os.getenv("GROQ_REQUEST_TIMEOUT_SECONDS", "30.0"))
     MAX_AUDIO_SIZE_BYTES: int = 15 * 1024 * 1024  # 15 MB audio recording limit
 
-    # Deepgram Text-to-Speech Configuration (Aura-2)
-    DEEPGRAM_API_KEY: str = os.getenv("DEEPGRAM_API_KEY", "")
-    DEEPGRAM_TTS_MODEL: str = os.getenv("DEEPGRAM_TTS_MODEL", "aura-2-thalia-en")
-    DEEPGRAM_TTS_BASE_URL: str = os.getenv("DEEPGRAM_TTS_BASE_URL", "https://api.in.deepgram.com")
-    DEEPGRAM_REQUEST_TIMEOUT_SECONDS: float = float(os.getenv("DEEPGRAM_REQUEST_TIMEOUT_SECONDS", "30.0"))
+    # Offline speech synthesis
+    TTS_PROVIDER = os.getenv("TTS_PROVIDER", "piper")
+    TTS_FALLBACK = os.getenv("TTS_FALLBACK", "browser")
+    PIPER_MODEL_DIR = env_path.parent / os.getenv("PIPER_MODEL_DIR", "models/piper")
+    PIPER_DEFAULT_VOICE = os.getenv("PIPER_DEFAULT_VOICE", "en_US-ryan-medium")
+    PIPER_SPEECH_SPEED = float(os.getenv("PIPER_SPEECH_SPEED", "1.0"))
+    PIPER_MAX_CONCURRENT_REQUESTS = max(1, int(os.getenv("PIPER_MAX_CONCURRENT_REQUESTS", "1")))
+    PIPER_INTRA_OP_THREADS = max(1, int(os.getenv("PIPER_INTRA_OP_THREADS", "2")))
+    os.environ["OMP_NUM_THREADS"] = str(PIPER_INTRA_OP_THREADS)
     MAX_TTS_TEXT_LENGTH: int = int(os.getenv("MAX_TTS_TEXT_LENGTH", "4000"))
 
 settings = Settings()

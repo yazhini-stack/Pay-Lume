@@ -1,262 +1,181 @@
 "use client";
 
-import { useRef, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useSpeechStore } from "@/lib/stores/useSpeechStore";
 import { apiClient } from "@/lib/api/client";
-import { prepareSpeechText, formatMarkdownForSpeech } from "./speechFormatter";
-import { Message, StructuredAnswer } from "@/types/chat";
+import { prepareSpeechText, formatMarkdownForSpeech, splitSpeechChunks } from "./speechFormatter";
+import type { Message, StructuredAnswer } from "@/types/chat";
+
+type SpeechInput = (Pick<Message, "content"> & { sections?: Partial<StructuredAnswer> }) | string;
+type Session = {
+  id: symbol;
+  controller: AbortController;
+  audio: HTMLAudioElement | null;
+  url: string | null;
+  utterance: SpeechSynthesisUtterance | null;
+  started: boolean;
+};
+
+// All message rows, the composer and navigation control the same playback.
+let current: Session | null = null;
+const state = useSpeechStore.getState;
+const update = useSpeechStore.setState;
+
+function releaseAudio(s: Session) {
+  if (s.audio) {
+    s.audio.onplaying = s.audio.onended = s.audio.onerror = null;
+    s.audio.pause();
+    s.audio.removeAttribute("src");
+    s.audio = null;
+  }
+  if (s.url) URL.revokeObjectURL(s.url);
+  s.url = null;
+}
+
+function stop() {
+  const s = current;
+  current = null;
+  if (s) {
+    s.controller.abort();
+    releaseAudio(s);
+    if (s.utterance) window.speechSynthesis.cancel();
+  }
+  state().resetPlayback();
+}
+
+function fail(s: Session) {
+  if (current !== s) return;
+  const { activeMessageId } = state();
+  stop();
+  update({ activeMessageId, ttsError: "Voice playback failed. Please try again." });
+}
+
+function pause() {
+  if (!current || state().playbackStatus !== "playing") return;
+  if (current.utterance) window.speechSynthesis.pause();
+  else current.audio?.pause();
+  update({ playbackStatus: "paused" });
+}
+
+function resume() {
+  const s = current;
+  if (!s || state().playbackStatus !== "paused") return;
+  if (s.utterance) {
+    window.speechSynthesis.resume();
+    update({ playbackStatus: "playing" });
+  } else {
+    s.audio?.play().catch(() => fail(s));
+  }
+}
+
+function setSpeechRate(rate: number) {
+  if (!Number.isFinite(rate)) return;
+  const speed = Math.min(2, Math.max(0.5, rate));
+  state().setSpeechRate(speed);
+  if (current?.audio) current.audio.playbackRate = speed;
+  // Browsers read the rate at the start of each utterance.
+}
+
+function browserPlayback(s: Session, chunks: string[], index = 0) {
+  if (current !== s) return;
+  if (index === chunks.length) return stop();
+  try {
+    const utterance = new SpeechSynthesisUtterance(chunks[index]);
+    utterance.lang = "en-US";
+    utterance.rate = state().speechRate;
+    s.utterance = utterance;
+    update({ playbackEngine: "browser", playbackStatus: "loading" });
+    utterance.onstart = () => {
+      if (current === s) update({ playbackStatus: "playing" });
+    };
+    utterance.onend = () => browserPlayback(s, chunks, index + 1);
+    utterance.onerror = () => fail(s);
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    fail(s);
+  }
+}
+
+function play(s: Session, chunks: string[]) {
+  const { selectedVoice } = state();
+  const fetchChunk = (index: number) =>
+    apiClient.synthesizeSpeech(chunks[index], s.controller.signal, selectedVoice, 1)
+      .catch(() => null);
+
+  function unavailable() {
+    if (current !== s) return;
+    const played = s.started || (s.audio?.currentTime ?? 0) > 0;
+    s.controller.abort();
+    releaseAudio(s);
+    if (played) return fail(s);
+    browserPlayback(s, chunks);
+  }
+
+  async function next(index: number, pending: Promise<Blob | null>) {
+    if (current !== s) return;
+    update({ playbackStatus: "loading" });
+    const blob = await pending;
+    if (current !== s) return;
+    if (!blob) return unavailable();
+    try {
+      const audio = new Audio();
+      s.audio = audio;
+      s.url = URL.createObjectURL(blob);
+      let prefetched: Promise<Blob | null> | undefined;
+      audio.onplaying = () => {
+        if (current !== s || s.audio !== audio) return;
+        s.started = true;
+        update({ playbackStatus: "playing" });
+        if (index + 1 < chunks.length) prefetched ??= fetchChunk(index + 1);
+      };
+      audio.onerror = unavailable;
+      audio.onended = () => {
+        if (current !== s || s.audio !== audio) return;
+        s.started = true;
+        releaseAudio(s);
+        if (index + 1 === chunks.length) stop();
+        else void next(index + 1, prefetched ?? fetchChunk(index + 1));
+      };
+      audio.src = s.url;
+      audio.playbackRate = state().speechRate;
+      await audio.play();
+    } catch {
+      if (current === s && !s.utterance) unavailable();
+    }
+  }
+
+  if (typeof Audio === "undefined") browserPlayback(s, chunks);
+  else void next(0, fetchChunk(0));
+}
 
 export function useTextToSpeech() {
-  const {
-    isTtsSupported,
-    activeMessageId,
-    playbackStatus,
-    speechRate,
-    autoReadEnabled,
-    playbackEngine,
-    ttsError,
-    setActiveMessageId,
-    setPlaybackStatus,
-    setSpeechRate,
-    setAutoReadEnabled,
-    setTtsSupported,
-    setTtsError,
-    resetPlayback
-  } = useSpeechStore();
+  const sessionId = useRef<symbol | null>(null);
+  const store = useSpeechStore();
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const currentObjectUrlRef = useRef<string | null>(null);
-  const currentMessageIdRef = useRef<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const isLoadingRef = useRef<boolean>(false);
-
-  // Revoke any temporary object URL and release audio resources
-  const cleanupAudio = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
+  const speak = useCallback((messageId: string, input: SpeechInput) => {
+    if (current && state().activeMessageId === messageId) {
+      if (state().playbackStatus === "paused") resume();
+      return;
     }
-
-    if (audioRef.current) {
-      audioRef.current.onplay = null;
-      audioRef.current.onpause = null;
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.pause();
-      audioRef.current.src = "";
-      audioRef.current = null;
-    }
-
-    if (currentObjectUrlRef.current) {
-      URL.revokeObjectURL(currentObjectUrlRef.current);
-      currentObjectUrlRef.current = null;
-    }
-
-    isLoadingRef.current = false;
-    currentMessageIdRef.current = null;
+    stop();
+    const text = typeof input === "string" ? formatMarkdownForSpeech(input) : prepareSpeechText(input);
+    const chunks = splitSpeechChunks(text, 220);
+    if (!chunks.length) return;
+    sessionId.current = Symbol(messageId);
+    current = {
+      id: sessionId.current, controller: new AbortController(),
+      audio: null, url: null, utterance: null, started: false
+    };
+    update({ activeMessageId: messageId, playbackEngine: "piper", playbackStatus: "loading" });
+    play(current, chunks);
   }, []);
 
-  // Stop active speech and reset store
-  const stop = useCallback(() => {
-    cleanupAudio();
-    resetPlayback();
-  }, [cleanupAudio, resetPlayback]);
-
-  // Pause playback
-  const pause = useCallback(() => {
-    if (audioRef.current && !audioRef.current.paused) {
-      audioRef.current.pause();
-      setPlaybackStatus("paused");
-    }
-  }, [setPlaybackStatus]);
-
-  // Resume paused playback
-  const resume = useCallback(() => {
-    if (audioRef.current && audioRef.current.paused) {
-      audioRef.current.play().then(() => {
-        setPlaybackStatus("playing");
-      }).catch((e) => {
-        console.warn("Could not resume audio playback:", e);
-        setTtsError("Audio playback failed.");
-        resetPlayback();
-      });
-    }
-  }, [setPlaybackStatus, setTtsError, resetPlayback]);
-
-  // Main speak function using Deepgram Aura-2
-  const speak = useCallback(
-    async (
-      messageId: string,
-      messageOrText: (Pick<Message, "content"> & { sections?: Partial<StructuredAnswer> }) | string
-    ) => {
-      // 1. Prevent duplicate requests while loading the same message
-      if (isLoadingRef.current && currentMessageIdRef.current === messageId) {
-        return;
-      }
-
-      // 2. If this message is already paused, simply resume it without re-fetching
-      if (
-        currentMessageIdRef.current === messageId &&
-        audioRef.current &&
-        audioRef.current.paused &&
-        playbackStatus === "paused"
-      ) {
-        resume();
-        return;
-      }
-
-      // 3. Stop and clean up any ongoing playback or pending fetch
-      cleanupAudio();
-
-      // 4. Format speech text
-      let spokenText = "";
-      if (typeof messageOrText === "string") {
-        spokenText = formatMarkdownForSpeech(messageOrText);
-      } else {
-        spokenText = prepareSpeechText(messageOrText);
-      }
-
-      spokenText = spokenText.trim();
-      if (!spokenText) {
-        resetPlayback();
-        return;
-      }
-
-      // Limit length to protect usage and respect API bounds
-      if (spokenText.length > 3800) {
-        spokenText = spokenText.slice(0, 3800) + "...";
-      }
-
-      currentMessageIdRef.current = messageId;
-      setActiveMessageId(messageId);
-      setPlaybackStatus("loading");
-      setTtsError(null);
-      isLoadingRef.current = true;
-
-      const abortController = new AbortController();
-      abortControllerRef.current = abortController;
-
-      try {
-        const audioBlob = await apiClient.synthesizeSpeech(spokenText, abortController.signal);
-
-        // If message target changed or request was aborted during fetch, exit cleanly
-        if (currentMessageIdRef.current !== messageId || abortController.signal.aborted) {
-          return;
-        }
-
-        const objectUrl = URL.createObjectURL(audioBlob);
-        currentObjectUrlRef.current = objectUrl;
-
-        const audio = new Audio(objectUrl);
-        audio.playbackRate = speechRate;
-        audioRef.current = audio;
-
-        audio.onplay = () => {
-          if (currentMessageIdRef.current === messageId) {
-            setActiveMessageId(messageId);
-            setPlaybackStatus("playing");
-          }
-        };
-
-        audio.onpause = () => {
-          if (currentMessageIdRef.current === messageId && !audio.ended) {
-            setPlaybackStatus("paused");
-          }
-        };
-
-        audio.onended = () => {
-          if (currentMessageIdRef.current === messageId) {
-            if (currentObjectUrlRef.current) {
-              URL.revokeObjectURL(currentObjectUrlRef.current);
-              currentObjectUrlRef.current = null;
-            }
-            currentMessageIdRef.current = null;
-            resetPlayback();
-          }
-        };
-
-        audio.onerror = () => {
-          if (currentMessageIdRef.current === messageId) {
-            if (currentObjectUrlRef.current) {
-              URL.revokeObjectURL(currentObjectUrlRef.current);
-              currentObjectUrlRef.current = null;
-            }
-            currentMessageIdRef.current = null;
-            setTtsError("Audio playback failed.");
-            resetPlayback();
-          }
-        };
-
-        await audio.play();
-      } catch (err: unknown) {
-        const isAbort = (err as { name?: string })?.name === "AbortError";
-        if (isAbort || currentMessageIdRef.current !== messageId) {
-          return;
-        }
-
-        const errorMessage =
-          err instanceof Error
-            ? err.message
-            : "Voice playback is temporarily unavailable.";
-
-        setTtsError(errorMessage);
-        setPlaybackStatus("idle");
-        currentMessageIdRef.current = null;
-      } finally {
-        isLoadingRef.current = false;
-        abortControllerRef.current = null;
-      }
-    },
-    [
-      cleanupAudio,
-      resume,
-      playbackStatus,
-      resetPlayback,
-      setActiveMessageId,
-      setPlaybackStatus,
-      setTtsError,
-      speechRate
-    ]
-  );
-
-  // Dynamic speech rate update
-  const handleSetSpeechRate = useCallback(
-    (rate: number) => {
-      setSpeechRate(rate);
-      if (audioRef.current) {
-        audioRef.current.playbackRate = rate;
-      }
-    },
-    [setSpeechRate]
-  );
-
-  // Initialize and check audio support on mount
   useEffect(() => {
-    const supported = typeof window !== "undefined" && typeof Audio !== "undefined";
-    setTtsSupported(supported);
-  }, [setTtsSupported]);
-
-  // Clean up all audio on unmount
-  useEffect(() => {
+    state().setTtsSupported(typeof Audio !== "undefined" || "speechSynthesis" in window);
     return () => {
-      cleanupAudio();
+      if (current?.id === sessionId.current) stop();
     };
-  }, [cleanupAudio]);
+  }, []);
 
-  return {
-    isTtsSupported,
-    activeMessageId,
-    playbackStatus,
-    speechRate,
-    autoReadEnabled,
-    playbackEngine,
-    ttsError,
-    speak,
-    pause,
-    resume,
-    stop,
-    setSpeechRate: handleSetSpeechRate,
-    setAutoReadEnabled,
-    resetPlayback
-  };
+  return { ...store, speak, pause, resume, stop, setSpeechRate, resetPlayback: stop };
 }

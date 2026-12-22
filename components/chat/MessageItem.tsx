@@ -37,6 +37,7 @@ export function MessageItem({ message }: MessageItemProps) {
     isTtsSupported,
     activeMessageId,
     playbackStatus,
+    playbackEngine,
     speechRate,
     setSpeechRate,
     ttsError,
@@ -240,7 +241,7 @@ export function MessageItem({ message }: MessageItemProps) {
                     Reading aloud...
                   </span>
                   <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-mono hidden sm:inline-flex items-center gap-1 shrink-0">
-                    <Sparkles className="h-2.5 w-2.5 text-emerald-400" /> Deepgram Aura-2
+                    <Sparkles className="h-2.5 w-2.5 text-emerald-400" /> {playbackEngine === "browser" ? "Browser" : "Piper"}
                   </span>
                 </div>
               ) : (
@@ -252,10 +253,10 @@ export function MessageItem({ message }: MessageItemProps) {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-              {/* Speed toggle: 0.8x -> 1x -> 1.25x -> 1.5x */}
+              {/* Playback speed presets */}
               <button
                 onClick={() => {
-                  const rates = [0.8, 1.0, 1.25, 1.5];
+                  const rates = [0.5, 0.8, 1.0, 1.25, 1.5, 2];
                   const nextIdx = (rates.indexOf(speechRate) + 1) % rates.length;
                   setSpeechRate(rates[nextIdx]);
                 }}

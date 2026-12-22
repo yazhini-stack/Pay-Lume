@@ -138,6 +138,7 @@ export function prepareSpeechText(
  * Enables pipelined chunk generation for neural TTS and prevents Chrome 15-second speech stall.
  */
 export function splitSpeechChunks(text: string, maxChunkLength = 160): string[] {
+  if (maxChunkLength < 2) throw new RangeError("Invalid chunk size");
   if (!text || text.trim().length === 0) return [];
 
   // Match sentences ending in ., !, or ?
@@ -182,5 +183,16 @@ export function splitSpeechChunks(text: string, maxChunkLength = 160): string[] 
     chunks.push(currentChunk.trim());
   }
 
-  return chunks.filter((c) => c.length > 0);
+  return chunks.flatMap((chunk) => {
+    const parts: string[] = [];
+    while (chunk.length > maxChunkLength) {
+      const space = chunk.lastIndexOf(" ", maxChunkLength);
+      let end = space > 0 ? space : maxChunkLength;
+      if (/[\uD800-\uDBFF]/.test(chunk[end - 1])) end--;
+      parts.push(chunk.slice(0, end));
+      chunk = chunk.slice(end).trimStart();
+    }
+    if (chunk) parts.push(chunk);
+    return parts;
+  });
 }

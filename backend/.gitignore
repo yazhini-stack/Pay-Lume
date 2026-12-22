@@ -4,3 +4,8 @@ __pycache__/
 .env
 .pytest_cache/
 *.log
+models/
+*.onnx
+*.onnx.json
+*.wav
+.cache/

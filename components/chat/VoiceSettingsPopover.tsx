@@ -1,21 +1,19 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { useSpeechStore } from "@/lib/stores/useSpeechStore";
 import { useTextToSpeech } from "@/lib/speech/useTextToSpeech";
 import { Volume2, Sliders, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const SPEED_TICKS = [0.5, 1, 1.5, 2];
 
 export function VoiceSettingsPopover() {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const {
-    speechRate,
-    setSpeechRate
-  } = useSpeechStore();
-
-  const { isTtsSupported } = useTextToSpeech();
+  const { speechRate, setSpeechRate, isTtsSupported, playbackEngine } = useTextToSpeech();
+  const browser = playbackEngine === "browser";
+  const speedProgress = Math.min(100, Math.max(0, ((speechRate - 0.5) / 1.5) * 100));
 
   // Close when clicking outside
   useEffect(() => {
@@ -36,8 +34,6 @@ export function VoiceSettingsPopover() {
     return null;
   }
 
-  const rates = [0.8, 1.0, 1.25, 1.5];
-
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -53,7 +49,7 @@ export function VoiceSettingsPopover() {
         <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
         <span className="hidden sm:inline">Voice</span>
         <span className="px-1.5 py-0.2 text-[9px] font-mono uppercase rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-          Aura-2
+          {browser ? "Browser" : "Piper"}
         </span>
       </button>
 
@@ -67,48 +63,78 @@ export function VoiceSettingsPopover() {
             </div>
             <div className="flex items-center gap-1 text-[10px] text-emerald-400/80 font-mono">
               <Sparkles className="h-3 w-3 text-emerald-400" />
-              <span>Deepgram Aura-2</span>
+              <span>{browser ? "Browser" : "Piper"}</span>
             </div>
-          </div>
-
-          {/* Speech Provider Card */}
-          <div className="p-3 rounded-2xl bg-black/40 border border-emerald-500/20 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-emerald-200 text-[11px]">Speech Provider</span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
-                aura-2-thalia-en
-              </span>
-            </div>
-            <p className="text-[11px] text-zinc-300 font-medium">
-              Deepgram Aura-2 (Thalia)
-            </p>
-            <p className="text-[10px] text-zinc-400 leading-relaxed">
-              Natural-sounding English voice synthesis. Audio is generated on-demand when clicking play on assistant responses.
-            </p>
           </div>
 
           {/* Speech Rate Controls */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-zinc-300 text-[11px]">Playback Speed</span>
-              <span className="font-mono text-emerald-400 text-[11px]">{speechRate}x</span>
+              <span className="font-semibold text-zinc-100 text-xs">Playback Speed</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-500/35 font-mono font-semibold text-emerald-300 text-[11px] tabular-nums">
+                {Number(speechRate.toFixed(2))}x
+              </span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {rates.map((rate) => (
-                <button
-                  key={rate}
-                  type="button"
-                  onClick={() => setSpeechRate(rate)}
-                  className={cn(
-                    "chat-touch py-1.5 rounded-xl border text-center font-mono text-[11px] transition-all",
-                    speechRate === rate
-                      ? "bg-emerald-900/70 border-emerald-400/60 text-emerald-200 font-bold shadow-sm"
-                      : "bg-black/30 border-emerald-500/15 text-zinc-400 hover:text-zinc-200 hover:bg-emerald-950/40"
-                  )}
-                >
-                  {rate}x
-                </button>
-              ))}
+
+            <div className="relative flex items-center h-8">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 h-2 rounded-full bg-[#0c261b] overflow-hidden"
+              >
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#17b27f] via-[#2fe09f] to-[#63f5be]"
+                  style={{
+                    width:
+                      speedProgress >= 100
+                        ? "100%"
+                        : `calc(${speedProgress}% + ${10 - speedProgress * 0.2}px)`,
+                  }}
+                />
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="2"
+                step="0.05"
+                aria-label="Playback speed"
+                aria-valuetext={speechRate + " times"}
+                value={speechRate}
+                onChange={(event) => setSpeechRate(event.target.valueAsNumber)}
+                className="voice-speed-slider relative z-10 m-0"
+              />
+            </div>
+
+            <div className="relative h-4">
+              {SPEED_TICKS.map((tick, index) => {
+                const isActive = Math.abs(speechRate - tick) < 0.001;
+                const tickPercent = ((tick - 0.5) / 1.5) * 100;
+                const positionStyle =
+                  index === 0
+                    ? { left: 0 }
+                    : index === SPEED_TICKS.length - 1
+                      ? { right: 0 }
+                      : {
+                          left: `calc(${tickPercent}% + ${10 - tickPercent * 0.2}px)`,
+                          transform: "translateX(-50%)",
+                        };
+
+                return (
+                  <button
+                    key={tick}
+                    type="button"
+                    onClick={() => setSpeechRate(tick)}
+                    style={positionStyle}
+                    className={cn(
+                      "absolute top-0 font-mono text-[11px] leading-none transition-colors cursor-pointer",
+                      isActive
+                        ? "text-emerald-300 font-semibold"
+                        : "text-zinc-400 hover:text-emerald-200"
+                    )}
+                  >
+                    {tick}x
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

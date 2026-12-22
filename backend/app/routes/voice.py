@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from app.config import settings
 from app.auth import get_current_user, AuthenticatedUser
 from app.services.groq_service import groq_service
-from app.services.deepgram_service import deepgram_service
+from app.services.piper_service import piper_service
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +17,9 @@ class TranscribeResponse(BaseModel):
 
 
 class SynthesizeRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=4000, description="Assistant response text to synthesize")
+    text: str = Field(..., min_length=1, max_length=settings.MAX_TTS_TEXT_LENGTH, description="Assistant response text to synthesize")
+    voice: Optional[str] = Field(None, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
+    speed: Optional[float] = Field(None, ge=0.5, le=2.0, allow_inf_nan=False)
 
 
 @router.post("/transcribe", response_model=TranscribeResponse)
@@ -72,35 +74,12 @@ async def speak_text(
     request: SynthesizeRequest,
     current_user: AuthenticatedUser = Depends(get_current_user)
 ):
-    """
-    Converts assistant response text to natural English speech using Deepgram Aura-2.
-    Default Model: aura-2-thalia-en
-    Audio Format: MP3 (audio/mpeg)
-    Protected endpoint: requires valid Supabase authentication.
-    """
-    clean_text = (request.text or "").strip()
-    if not clean_text:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Text for speech synthesis cannot be empty."
-        )
-
-    if len(clean_text) > settings.MAX_TTS_TEXT_LENGTH:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Text exceeds maximum allowable length of {settings.MAX_TTS_TEXT_LENGTH} characters."
-        )
-
-    audio_bytes = await deepgram_service.synthesize_speech(clean_text)
-
-    logger.info(f"User {current_user.id} synthesized speech ({len(clean_text)} chars, {len(audio_bytes)} audio bytes).")
-    return Response(
-        content=audio_bytes,
-        media_type="audio/mpeg",
-        headers={
-            "Content-Disposition": "inline; filename=speech.mp3",
-            "Cache-Control": "no-cache, no-store, must-revalidate"
-        }
-    )
+    audio = await piper_service.synthesize(request.text, request.voice, request.speed)
+    return Response(audio, media_type="audio/wav", headers={
+        "X-TTS-Provider": "piper", "Cache-Control": "no-store"
+    })
 
 
+@router.get("/status")
+async def voice_status(current_user: AuthenticatedUser = Depends(get_current_user)):
+    return await piper_service.status()
